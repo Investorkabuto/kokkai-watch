@@ -23,6 +23,7 @@ const isMilestone = (k: string) => MILESTONE_KINDS.has(k as CouncilEventKind);
 
 /** 種別のチップ(答申・報告書などは目立つ色) */
 function KindChip({ kind }: { kind: string }) {
+  if (kind === "other") return null;
   const cls = isMilestone(kind) ? "chip rejected" : kind === "notice" ? "chip pending" : "chip";
   return <span class={cls}>{kindLabel(kind)}</span>;
 }
@@ -70,7 +71,7 @@ function CouncilListItem({ c }: { c: CouncilRow }) {
         <div class="s">
           {c.ministry && <span class="chip">{c.ministry}</span>}
           {c.last_activity_date && <span>最終の動き {formatDay(c.last_activity_date)}</span>}
-          {c.last_event_kind && <span>{kindLabel(c.last_event_kind)}</span>}
+          {c.last_event_kind && c.last_event_kind !== "other" && <span>{kindLabel(c.last_event_kind)}</span>}
         </div>
       </a>
     </li>
@@ -179,7 +180,10 @@ function CouncilPage(p: { updated: string | null; d: CouncilDetail; bills: Relat
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         {council.ministry && <span class="chip">{council.ministry}</span>}
         {council.important === 1 && <span class="chip passed">主な審議会</span>}
-        <span class="chip">動き {events.length} 件</span>
+        <span class="chip">
+          動き {events.length}
+          {events.length >= 100 ? "+" : ""} 件
+        </span>
       </div>
       {council.url && (
         <a class="btn" href={council.url} target="_blank" rel="noopener">
@@ -287,7 +291,7 @@ export function registerCouncilRoutes(app: Hono<{ Bindings: Env }>): void {
       lastUpdated(db),
       ministry ? Promise.resolve([]) : listImportantCouncils(db),
       ministry ? Promise.resolve([]) : listRecentCouncilEvents(db, { milestones: true, limit: 8 }),
-      listRecentCouncilEvents(db, { ministry, limit: 40 }),
+      listRecentCouncilEvents(db, { ministry, limit: 30 }),
       listCouncilMinistries(db),
     ]);
     return c.html(<CouncilsPage {...{ updated, important, milestones, recent, ministries, ministry }} />);
