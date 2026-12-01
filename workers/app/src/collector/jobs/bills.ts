@@ -10,7 +10,7 @@ import {
 import { fetchText, nowIso, sleep, writeJsonRows, type Env, type JobResult } from "../util";
 
 /** 1回の実行で取得する審議経過ページの上限(サブリクエスト数と相手サイトへの負荷を抑える) */
-const MAX_KEIKA_PER_RUN = 30;
+const MAX_KEIKA_PER_RUN = 100;
 /** 審議中の法案の審議経過を取り直す間隔 */
 const KEIKA_REFRESH_MS = 12 * 3600_000;
 

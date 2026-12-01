@@ -11,7 +11,8 @@ import { lawListUrl, lawRevisionsUrl, parseLawList, parseLawRevisions, type Egov
 import { fetchJson, nowIso, writeJsonRows, type Env, type JobResult } from "../util";
 
 /** 1回の実行で改正履歴を取得する法令の数 */
-export const REVISIONS_PER_RUN = 35;
+// Workers Paid プラン前提。同時接続は CONCURRENCY 件までに抑えて e-Gov に負荷をかけない
+export const REVISIONS_PER_RUN = 300;
 /** 法令一覧を取り直す間隔 */
 const LIST_REFRESH_MS = 20 * 3600_000;
 const LIST_PAGE_SIZE = 1000;

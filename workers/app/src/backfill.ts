@@ -23,20 +23,21 @@ import { fetchText, nowIso, sleep, writeJsonRowsCounted } from "./collector/util
 
 interface BackfillEnv {
   DB: D1Database;
-  /** 1日の書き込み行数の上限(既定 40000。有料プランなら大きくしてよい) */
+  /** 1日の書き込み行数の上限(既定 1000000。Workers Paid の D1 枠(月5000万行)に収まる値) */
   BACKFILL_DAILY_ROWS?: string;
-  /** ステップの間隔(ミリ秒。既定 30000) */
+  /** ステップの間隔(ミリ秒。既定 2000。1ステップ内でも相手サイトへは約1秒に1件) */
   BACKFILL_ALARM_MS?: string;
   /** 取り込む回次を明示する場合(カンマ区切り。動作確認用) */
   BACKFILL_SESSIONS?: string;
 }
 
-/** 1ステップで取得する審議経過ページの数(外部 fetch と D1 クエリの上限に余裕を持たせる) */
-const KEIKA_PER_ALARM = 30;
+/** 1ステップで取得する審議経過ページの数(Workers Paid の上限: 外部 fetch 1000・D1 クエリ 1000) */
+const KEIKA_PER_ALARM = 60;
 /** 相手サイトへの連続アクセスの間隔 */
 const FETCH_INTERVAL_MS = 1100;
-const DEFAULT_DAILY_ROWS = 40_000;
-const DEFAULT_ALARM_MS = 30_000;
+// Workers Paid プラン前提(2026-12-01〜)。相手サイトへの間隔(FETCH_INTERVAL_MS)は変えない
+const DEFAULT_DAILY_ROWS = 1_000_000;
+const DEFAULT_ALARM_MS = 2_000;
 /** エラーのあとに再試行するまでの間隔 */
 const ERROR_RETRY_MS = 5 * 60_000;
 /** 審議経過の取得に失敗した法案を再試行する回数 */
@@ -301,7 +302,7 @@ export class BackfillRunner extends DurableObject<BackfillEnv> {
     st.totals.rowsWritten += rows;
   }
 
-  /** 審議経過を最大 KEIKA_PER_ALARM 件取得して保存する(外部 fetch 最大30・D1 クエリ 3) */
+  /** 審議経過を最大 KEIKA_PER_ALARM 件取得して保存する(外部 fetch 最大 KEIKA_PER_ALARM・D1 クエリ 3) */
   private async stepKeika(st: State): Promise<void> {
     const batch = st.queue.slice(0, KEIKA_PER_ALARM);
     const billUpdates: Record<string, unknown>[] = [];
