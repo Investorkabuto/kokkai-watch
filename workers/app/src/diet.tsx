@@ -319,6 +319,10 @@ function DietPage(p: DietData) {
         </ul>
       )}
 
+      <a class="btn" href="/councils">
+        審議会・会議体の動きを見る(国会に法案が出る前の議論) →
+      </a>
+
       <h2>
         最近の会議 <a href="/timeline?kind=meeting">すべて見る</a>
       </h2>

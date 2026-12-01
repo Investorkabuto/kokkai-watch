@@ -77,6 +77,9 @@ export function LawsPage(p: {
     >
       <h1>法律</h1>
       <p class="lead">いつ・どの国会で・どう改正されてきたのかを、法律ごとにたどれます。</p>
+      <p class="lead" style="margin-top:-4px">
+        法案になる前の議論は <a href="/councils">審議会・会議体の動き</a> で追えます。
+      </p>
       <form method="get" action="/laws" role="search" style="display:flex;gap:8px;margin:0 0 12px">
         <input
           type="search"
