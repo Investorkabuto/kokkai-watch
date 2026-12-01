@@ -11,6 +11,11 @@
     // 変更したら src/collector/index.ts の CRON_TO_JOBS も合わせる
     "crons": ["5 * * * *", "20 */3 * * *", "40 */6 * * *"]
   },
+  // 過去の国会の法案を少しずつ取り込む Durable Object(src/backfill.ts。SQLite バックエンドは無料プランで利用可)
+  "durable_objects": {
+    "bindings": [{ "name": "BACKFILL", "class_name": "BackfillRunner" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BackfillRunner"] }],
   "d1_databases": [
     {
       "binding": "DB",

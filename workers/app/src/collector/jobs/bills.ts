@@ -3,6 +3,7 @@ import {
   normalizeBillStatus,
   parseBillKeika,
   parseBillList,
+  parseListSession,
   SHUGIIN_BILL_MENU_URL,
   type BillListEntry,
 } from "@kokkai-watch/core";
@@ -20,6 +21,7 @@ interface ExistingBill {
   keika_url: string | null;
   keika_fetched_at: string | null;
   status: string;
+  list_session: number | null;
 }
 
 /*
@@ -30,27 +32,40 @@ export async function collectBills(env: Env): Promise<JobResult> {
   const html = await fetchText(SHUGIIN_BILL_MENU_URL);
   const list = parseBillList(html);
   if (list.length === 0) throw new Error("議案の一覧が空でした(ページ構造が変わった可能性があります)");
+  // 今国会の回次(ページのタイトルから。読めなければ一覧中の最大の提出回次)
+  const listSession = parseListSession(html) ?? Math.max(...list.map((b) => b.session));
 
+  // 一覧に載っている法案だけを読む(過去の国会の法案が1.6万件あっても全件は読まない)
   const existing = new Map<string, ExistingBill>();
   const { results } = await env.DB.prepare(
-    "SELECT id, title, status_text, keika_url, keika_fetched_at, status FROM bills",
-  ).all<ExistingBill>();
+    `SELECT id, title, status_text, keika_url, keika_fetched_at, status, list_session FROM bills
+     WHERE id IN (SELECT value FROM json_each(?1))`,
+  )
+    .bind(JSON.stringify(list.map((b) => b.id)))
+    .all<ExistingBill>();
   for (const r of results) existing.set(r.id, r);
 
   const now = nowIso();
   const changed: BillListEntry[] = list.filter((b) => {
     const prev = existing.get(b.id);
-    return !(prev && prev.title === b.title && prev.status_text === b.statusText && prev.keika_url === b.keikaUrl);
+    return !(
+      prev &&
+      prev.title === b.title &&
+      prev.status_text === b.statusText &&
+      prev.keika_url === b.keikaUrl &&
+      prev.list_session === listSession
+    );
   });
   await writeJsonRows(
     env.DB,
-    `INSERT INTO bills (id, kind, session, number, title, status_text, status, keika_url, honbun_url, first_seen_at, updated_at)
+    `INSERT INTO bills (id, kind, session, number, title, status_text, status, keika_url, honbun_url, first_seen_at, updated_at, list_session)
      SELECT value->>'$.id', value->>'$.kind', value->>'$.session', value->>'$.number', value->>'$.title',
-       value->>'$.statusText', value->>'$.status', value->>'$.keikaUrl', value->>'$.honbunUrl', ?2, ?2
+       value->>'$.statusText', value->>'$.status', value->>'$.keikaUrl', value->>'$.honbunUrl', ?2, ?2, ?3
      FROM json_each(?1) WHERE true
      ON CONFLICT(id) DO UPDATE SET
        title = excluded.title, status_text = excluded.status_text, status = excluded.status,
-       keika_url = excluded.keika_url, honbun_url = excluded.honbun_url, updated_at = excluded.updated_at`,
+       keika_url = excluded.keika_url, honbun_url = excluded.honbun_url, updated_at = excluded.updated_at,
+       list_session = excluded.list_session`,
     changed.map((b) => ({
       id: b.id,
       kind: b.kind,
@@ -62,7 +77,7 @@ export async function collectBills(env: Env): Promise<JobResult> {
       keikaUrl: b.keikaUrl,
       honbunUrl: b.honbunUrl,
     })),
-    [now],
+    [now, listSession],
   );
 
   // 審議経過を取得する対象: 新規・変更あり・未取得・審議中で一定時間たったもの
@@ -93,6 +108,7 @@ export async function collectBills(env: Env): Promise<JobResult> {
         lawNumber: k.lawNumber,
         vote: JSON.stringify({ shugiin: k.shugiinVote, sangiin: k.sangiinVote }),
         fetchedAt: nowIso(),
+        lastEventDate: k.events.reduce<string | null>((m, e) => (m === null || e.date > m ? e.date : m), null),
       });
       for (const e of k.events) {
         events.push({
@@ -114,9 +130,10 @@ export async function collectBills(env: Env): Promise<JobResult> {
     await writeJsonRows(
       env.DB,
       `UPDATE bills SET submitter = j.submitter, submitter_groups = j.groups, law_number = j.law_number,
-         vote_json = j.vote, keika_fetched_at = j.fetched_at
+         vote_json = j.vote, keika_fetched_at = j.fetched_at, last_event_date = j.last_event_date
        FROM (SELECT value->>'$.id' AS id, value->>'$.submitter' AS submitter, value->>'$.groups' AS groups,
-               value->>'$.lawNumber' AS law_number, value->>'$.vote' AS vote, value->>'$.fetchedAt' AS fetched_at
+               value->>'$.lawNumber' AS law_number, value->>'$.vote' AS vote, value->>'$.fetchedAt' AS fetched_at,
+               value->>'$.lastEventDate' AS last_event_date
              FROM json_each(?1)) AS j
        WHERE bills.id = j.id`,
       billUpdates,

@@ -4,6 +4,8 @@ export interface Env {
   DB: D1Database;
   /** 手動実行用のトークン(`wrangler secret put ADMIN_TOKEN`) */
   ADMIN_TOKEN?: string;
+  /** 過去の国会の法案を取り込む Durable Object(src/backfill.ts) */
+  BACKFILL?: DurableObjectNamespace<import("../backfill").BackfillRunner>;
 }
 
 /** 外部サイトへのリクエストに使う汎用のクライアント名 */
@@ -64,7 +66,20 @@ export async function writeJsonRows(
   rows: readonly unknown[],
   extraBinds: unknown[] = [],
 ): Promise<number> {
-  if (rows.length === 0) return 0;
+  return (await writeJsonRowsCounted(db, sql, rows, extraBinds)).statements;
+}
+
+/**
+ * writeJsonRows と同じ。実行した文の数に加えて、D1 が報告した書き込み行数(インデックス分を含む)を返す。
+ * 1日の書き込み行数の上限を管理する処理(過去の国会の取り込みなど)で使う。
+ */
+export async function writeJsonRowsCounted(
+  db: D1Database,
+  sql: string,
+  rows: readonly unknown[],
+  extraBinds: unknown[] = [],
+): Promise<{ statements: number; rowsWritten: number }> {
+  if (rows.length === 0) return { statements: 0, rowsWritten: 0 };
   const chunks: string[][] = [];
   let current: string[] = [];
   let bytes = 2;
@@ -80,10 +95,12 @@ export async function writeJsonRows(
     bytes += size;
   }
   if (current.length) chunks.push(current);
+  let rowsWritten = 0;
   for (const c of chunks) {
-    await db.prepare(sql).bind(`[${c.join(",")}]`, ...extraBinds).run();
+    const res = await db.prepare(sql).bind(`[${c.join(",")}]`, ...extraBinds).run();
+    rowsWritten += res.meta.rows_written ?? 0;
   }
-  return chunks.length;
+  return { statements: chunks.length, rowsWritten };
 }
 
 export interface JobResult {

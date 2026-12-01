@@ -65,4 +65,6 @@ export const MINISTRY_FEEDS: { ministry: string; url: string }[] = [
   { ministry: "農林水産省", url: "https://www.maff.go.jp/j/press/rss.xml" },
   { ministry: "国土交通省", url: "https://www.mlit.go.jp/index.rdf" },
   { ministry: "デジタル庁", url: "https://www.digital.go.jp/rss/news.xml" },
+  // 金融審議会などの開催・資料も含む(2026-12-01 に取得できることを確認)
+  { ministry: "金融庁", url: "https://www.fsa.go.jp/fsaNewsListAll_rss2.xml" },
 ];
