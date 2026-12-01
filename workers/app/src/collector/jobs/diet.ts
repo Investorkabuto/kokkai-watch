@@ -217,16 +217,21 @@ export async function collectDiet(env: Env): Promise<JobResult> {
   }
 
   // 6. 議題・採決の件名を法案に対応づける(同じ件名なら、今国会以前で最も新しい回次の法案)
+  //   件名は NFKC で正規化済み。衆議院の議案一覧の件名は全角英数字(例: 「Ｂ型」)のことがあるので、両方の表記で探す
   const titles = [...new Set([...voteRows.map((v) => v.item_title), ...[...agendaTitles.values()].flat()])];
   const billByTitle = new Map<string, string>();
   if (titles.length) {
+    const variants = [...new Set(titles.flatMap((t) => [t, toFullWidthAlnum(t)]))];
     const { results } = await env.DB.prepare(
       `SELECT id, title, session FROM bills WHERE title IN (SELECT value FROM json_each(?1)) AND session <= ?2
        ORDER BY session DESC`,
     )
-      .bind(JSON.stringify(titles), current.session)
+      .bind(JSON.stringify(variants), current.session)
       .all<{ id: string; title: string; session: number }>();
-    for (const r of results) if (!billByTitle.has(r.title)) billByTitle.set(r.title, r.id);
+    for (const r of results) {
+      const key = r.title.normalize("NFKC");
+      if (!billByTitle.has(key)) billByTitle.set(key, r.id);
+    }
   }
   for (const v of voteRows) v.bill_id = billByTitle.get(v.item_title) ?? null;
   for (const [id, items] of agendaTitles) {
@@ -280,6 +285,11 @@ export async function collectDiet(env: Env): Promise<JobResult> {
     `第${current.session}回(${current.kind}、会期末 ${current.plannedEndOn})、` +
     `予定 ${scheduleRows.size} 件、採決 ${voteRows.length} 件(議事日程 ${upcoming.length}・議事経過 ${pendingKeika.length}・参議院 ${newVotes.length}/${voteEntries.length})、取得 ${fetchCount} 回`;
   return { summary: errors.length ? `${summary}、エラー ${errors.length}: ${errors.slice(0, 3).join(" / ")}` : summary };
+}
+
+/** 半角英数字を全角にする(NFKC の逆。衆議院の件名の表記に合わせる) */
+function toFullWidthAlnum(s: string): string {
+  return s.replace(/[A-Za-z0-9]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0));
 }
 
 /** 参議院の投票結果ページの URL → ID(例: 222-1125-v001) */

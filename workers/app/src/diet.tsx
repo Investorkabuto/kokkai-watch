@@ -29,7 +29,7 @@ const CSS = `
 .dw-bar>i{display:block;height:100%;background:var(--accent)}
 .dw-meta{font-size:13px;color:var(--muted)}
 .dw-agenda{margin:6px 0 0;padding-left:18px;font-size:14px}
-.dw-agenda li{margin:2px 0}
+.dw-agenda li{margin:2px 0;border-top:none!important}
 .dw-counts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .dw-counts a{text-decoration:none}
 .dw-groups{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.6}
@@ -47,6 +47,27 @@ function Style() {
 /** 「12月12日(土)」 */
 function md(date: string): string {
   return formatDay(date);
+}
+
+/** 「午前10時」「午後1時30分」「正午」→ 分(並べ替え用。読めなければ末尾) */
+function timeToMinutes(t: string | null): number {
+  if (!t) return 24 * 60;
+  if (/正午/.test(t)) return 12 * 60;
+  const m = t.match(/(午前|午後)?\s*(\d+)時(?:\s*(\d+)分)?/);
+  if (!m) return 24 * 60;
+  let h = Number(m[2]) % 12;
+  if (m[1] === "午後") h += 12;
+  return h * 60 + Number(m[3] ?? 0);
+}
+
+/** 本会議を先に、その後は開会時刻の順 */
+function bySchedule(a: ScheduleRow, b: ScheduleRow): number {
+  return (
+    a.date.localeCompare(b.date) ||
+    a.house.localeCompare(b.house) ||
+    Number(b.name === "本会議") - Number(a.name === "本会議") ||
+    timeToMinutes(a.start_time) - timeToMinutes(b.start_time)
+  );
 }
 
 function addDays(date: string, days: number): string {
@@ -134,21 +155,15 @@ function resultClass(result: string | null): string {
   return /否決|不同意|不承認|不承諾/.test(result) ? "rejected" : "passed";
 }
 
-/** 会派別の賛否を「賛成: …/反対: …」にまとめる */
+/** 会派別の賛否のうち、情報になるもの(反対した会派・賛否が分かれた会派)だけを出す */
 function GroupSummary({ v }: { v: VoteRow }) {
   const groups = parseGroups(v);
-  if (!groups.length) return null;
-  const forG = groups.filter((g) => g.yes > 0 && g.no === 0).map((g) => g.name);
+  if (!groups.length || v.unanimous) return null;
   const againstG = groups.filter((g) => g.no > 0 && g.yes === 0).map((g) => g.name);
   const split = groups.filter((g) => g.yes > 0 && g.no > 0).map((g) => g.name);
   return (
     <>
       <div class="dw-groups">
-        {forG.length > 0 && (
-          <div>
-            <b>賛成</b> {forG.join("、")}
-          </div>
-        )}
         {againstG.length > 0 && (
           <div>
             <b>反対</b> {againstG.join("、")}
@@ -159,6 +174,7 @@ function GroupSummary({ v }: { v: VoteRow }) {
             <b>賛否が分かれた</b> {split.join("、")}
           </div>
         )}
+        {(againstG.length > 0 || split.length > 0) && <div>それ以外の会派は賛成</div>}
       </div>
       <details class="dw-more">
         <summary>会派別の票数</summary>
@@ -339,7 +355,7 @@ async function loadDiet(db: D1Database): Promise<DietData> {
     lastUpdated(db),
     latestSession(db),
     scheduleBetween(db, today, addDays(today, 7)),
-    recentVotes(db, 12),
+    recentVotes(db, 8),
     billStatusCounts(db),
     listBills(db, "all", undefined, 6),
     recentMeetings(db, 6),
@@ -348,7 +364,7 @@ async function loadDiet(db: D1Database): Promise<DietData> {
     updated,
     today,
     session,
-    todays: schedule.filter((r) => r.date === today),
+    todays: schedule.filter((r) => r.date === today).sort(bySchedule),
     upcomingPlenary: schedule.filter((r) => r.date > today && r.name === "本会議"),
     votes,
     counts,
