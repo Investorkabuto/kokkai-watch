@@ -106,12 +106,14 @@ app.get("/about", async (c) => c.html(<AboutPage updated={await lastUpdated(c.en
 
 // ---- 公開 API(JSON) ----
 app.get("/api/bills", async (c) => {
+  const session = sessionParam(c.req.query("session"));
+  const status = c.req.query("status");
   const bills = await listBills(
     c.env.DB,
-    billFilter(c.req.query("status")),
+    status ? billFilter(status) : session ? "all" : "pending",
     c.req.query("kind") || undefined,
     300,
-    sessionParam(c.req.query("session")),
+    session,
   );
   return c.json({ bills });
 });

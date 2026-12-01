@@ -225,13 +225,14 @@ export class BackfillRunner extends DurableObject<BackfillEnv> {
     }
 
     st.status = "running";
+    // 直近のステップのエラーだけを残す(審議経過の個別の失敗も stepKeika が記録する)
+    st.lastError = null;
     try {
       if (st.queue.length === 0) {
         await this.stepList(st);
       } else {
         await this.stepKeika(st);
       }
-      st.lastError = null;
       await this.ctx.storage.setAlarm(Date.now() + this.alarmMs);
     } catch (e) {
       st.lastError = `${nowIso()} ${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
@@ -290,7 +291,6 @@ export class BackfillRunner extends DurableObject<BackfillEnv> {
       .bind(JSON.stringify(list.map((b) => b.id)), session)
       .all<{ id: string; keika_url: string }>();
 
-    console.log(`BFDEBUG list session=${session} fetches=1 queries=${upsert.statements + 1} rows=${upsert.rowsWritten + (meta.rows_written ?? 0)} queue=${results.length}`);
     st.sessions.shift();
     st.current = session;
     st.queue = results.map((r) => ({ id: r.id, url: r.keika_url, attempts: 0 }));
@@ -368,7 +368,6 @@ export class BackfillRunner extends DurableObject<BackfillEnv> {
       ).rowsWritten;
     }
 
-    console.log(`BFDEBUG keika fetches=${batch.length} ok=${billUpdates.length} events=${events.length} rows=${rows}`);
     st.queue = [...st.queue.slice(batch.length), ...retry];
     if (st.queue.length === 0) st.current = null;
     st.totals.keika += billUpdates.length;
