@@ -17,6 +17,9 @@ import {
 import { handleManualRun, handleScheduled } from "./collector";
 import { listPublishedStories } from "./storiesDb";
 import { ingestApp } from "./ingest";
+import { registerCouncilRoutes } from "./councils";
+import { registerDietRoutes } from "./diet";
+import { registerLawRoutes } from "./laws";
 import { registerStoryRoutes } from "./stories";
 import { AboutPage, BillPage, BillsPage, HomePage, NotFoundPage, TimelinePage } from "./pages";
 
@@ -77,6 +80,9 @@ app.get("/timeline", async (c) => {
 });
 
 registerStoryRoutes(app);
+registerDietRoutes(app);
+registerLawRoutes(app);
+registerCouncilRoutes(app);
 
 app.get("/about", async (c) => c.html(<AboutPage updated={await lastUpdated(c.env.DB)} />));
 

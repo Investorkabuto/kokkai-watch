@@ -110,7 +110,7 @@ const BILL_KINDS = ["閣法", "衆法", "参法", "条約"];
 export function BillsPage(p: { updated: string | null; filter: BillFilter; kind?: string; bills: BillRow[] }) {
   const q = (filter: BillFilter, kind?: string) => `/bills?status=${filter}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}`;
   return (
-    <Layout tab="bills" title="法案" updated={p.updated} description="今国会の法案の一覧と、審議の進み具合。">
+    <Layout tab="diet" title="法案" updated={p.updated} description="今国会の法案の一覧と、審議の進み具合。">
       <h1>法案</h1>
       <p class="lead">
         閣法は内閣が、衆法・参法は議員が提出した法律案です。一覧は衆議院の議案情報にもとづきます。
@@ -197,7 +197,7 @@ export function BillPage(p: { updated: string | null; bill: BillRow; events: Bil
   const shown = events.filter((e) => e.stage !== "preliminary_received");
   return (
     <Layout
-      tab="bills"
+      tab="diet"
       title={bill.title}
       updated={p.updated}
       description={`${bill.title}(${bill.kind} 第${bill.session}回国会 ${bill.number}号)の審議の進み具合: ${bill.status_text}`}
@@ -347,7 +347,7 @@ export function TimelinePage(p: {
 
 export function AboutPage(p: { updated: string | null }) {
   return (
-    <Layout tab="about" title="このサイトについて" updated={p.updated}>
+    <Layout tab="none" title="このサイトについて" updated={p.updated}>
       <h1>このサイトについて</h1>
       <div class="card">
         <p style="margin-top:0">

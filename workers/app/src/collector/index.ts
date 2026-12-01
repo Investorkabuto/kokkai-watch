@@ -2,6 +2,11 @@
  * 一次資料の定期収集(Cron Triggers から呼ばれる)
  */
 import { collectAnnouncements } from "./jobs/announcements";
+import { collectBackfill } from "./jobs/backfill";
+import { collectCouncils } from "./jobs/councils";
+import { collectDiet } from "./jobs/diet";
+import { linkBillsToLaws } from "./jobs/egovlinks";
+import { collectLaws } from "./jobs/laws";
 import { collectBills } from "./jobs/bills";
 import { collectMeetings } from "./jobs/meetings";
 import { collectPendingSources, collectSourcesForTopic } from "./jobs/sources";
@@ -18,13 +23,19 @@ export const JOBS: Record<string, (env: Env, params: URLSearchParams) => Promise
     const topic = p.get("topic");
     return topic ? collectSourcesForTopic(env, topic) : collectPendingSources(env);
   },
+  laws: (env) => collectLaws(env), // e-Gov 法令・改正履歴(A)
+  lawlinks: (env) => linkBillsToLaws(env), // 法案と法令の対応づけ(A)
+  backfill: (env) => collectBackfill(env), // 過去の国会の法案(B)
+  diet: (env) => collectDiet(env), // 会期・審議予定・採決結果(C)
+  councils: (env) => collectCouncils(env), // 審議会の動き(D)
 };
 
 /** wrangler.jsonc の crons と対応させる(1つの cron で複数のジョブを順に実行する) */
 const CRON_TO_JOBS: Record<string, string[]> = {
-  "5 * * * *": ["announcements", "topics", "sources"],
-  "20 */3 * * *": ["bills"],
-  "40 */6 * * *": ["meetings"],
+  // D1 の1回あたりのクエリ数上限(無料プラン50)を、同じ cron 内のジョブ合計で守ること
+  "5 * * * *": ["announcements", "councils", "topics", "sources"],
+  "20 */3 * * *": ["bills", "diet", "backfill"],
+  "40 */6 * * *": ["meetings", "laws", "lawlinks"],
 };
 
 export async function handleScheduled(event: ScheduledController, env: Env): Promise<void> {

@@ -1,0 +1,5 @@
+import type { Env, JobResult } from "../util";
+
+export async function collectLaws(_env: Env): Promise<JobResult> {
+  return { summary: "未実装" };
+}
