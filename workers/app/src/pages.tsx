@@ -3,6 +3,7 @@ import type { AnnouncementRow, BillEventRow, BillFilter, BillRow, MeetingRow, Ti
 import { formatDay, Layout } from "./layout";
 import { StoryCard } from "./stories";
 import type { StorySummary } from "./storiesDb";
+import { DietWeekBlock, type DietSummary } from "./diet";
 
 function BillRowItem({ b }: { b: BillRow }) {
   return (
@@ -39,6 +40,7 @@ export function HomePage(p: {
   meetings: MeetingRow[];
   announcements: AnnouncementRow[];
   stories?: StorySummary[];
+  diet?: DietSummary;
 }) {
   return (
     <Layout tab="home" updated={p.updated}>
@@ -55,6 +57,8 @@ export function HomePage(p: {
           ))}
         </>
       )}
+
+      {p.diet && <DietWeekBlock d={p.diet} />}
 
       <h2>
         審議中の法案 <a href="/bills?status=pending">すべて見る</a>
@@ -107,14 +111,63 @@ const BILL_FILTERS: { id: BillFilter; label: string }[] = [
 ];
 const BILL_KINDS = ["閣法", "衆法", "参法", "条約"];
 
-export function BillsPage(p: { updated: string | null; filter: BillFilter; kind?: string; bills: BillRow[] }) {
-  const q = (filter: BillFilter, kind?: string) => `/bills?status=${filter}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}`;
+export function BillsPage(p: {
+  updated: string | null;
+  filter: BillFilter;
+  kind?: string;
+  bills: BillRow[];
+  /** 表示中の国会回次(省略時は今国会) */
+  session?: number;
+  /** 今国会の回次(回次の選択肢を作るため) */
+  current?: number | null;
+}) {
+  const sessionQ = p.session ? `&session=${p.session}` : "";
+  const q = (filter: BillFilter, kind?: string) =>
+    `/bills?status=${filter}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}${sessionQ}`;
+  const heading = p.session ? `第${p.session}回国会の法案` : "法案";
+  // 第142回(1998年)以降は衆議院の議案情報で国会回次ごとに一覧がある
+  const sessions: number[] = [];
+  if (p.current) for (let s = p.current; s >= 142; s--) sessions.push(s);
   return (
-    <Layout tab="bills" title="法案" updated={p.updated} description="今国会の法案の一覧と、審議の進み具合。">
-      <h1>法案</h1>
+    <Layout
+      tab="diet"
+      title={heading}
+      updated={p.updated}
+      description={p.session ? `第${p.session}回国会に提出された法案の一覧と審議の結果。` : "今国会の法案の一覧と、審議の進み具合。"}
+    >
+      <h1>{heading}</h1>
       <p class="lead">
         閣法は内閣が、衆法・参法は議員が提出した法律案です。一覧は衆議院の議案情報にもとづきます。
+        {!p.session && "今国会の一覧には、前の国会から継続して審議されている法案も含みます。"}
       </p>
+      {sessions.length > 0 && (
+        <form method="get" action="/bills" class="session-select" style="display:flex;gap:8px;margin:0 0 12px">
+          <label for="session" style="position:absolute;left:-9999px">国会回次</label>
+          <select
+            id="session"
+            name="session"
+            style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:15px"
+          >
+            <option value="" selected={!p.session}>
+              今国会{p.current ? `(第${p.current}回)` : ""}
+            </option>
+            {sessions
+              .filter((s) => s !== p.current)
+              .map((s) => (
+                <option value={String(s)} selected={p.session === s}>
+                  第{s}回国会
+                </option>
+              ))}
+          </select>
+          {p.kind && <input type="hidden" name="kind" value={p.kind} />}
+          <button
+            type="submit"
+            style="padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:15px"
+          >
+            表示
+          </button>
+        </form>
+      )}
       <div class="tabs">
         {BILL_FILTERS.map((f) => (
           <a href={q(f.id, p.kind)} class={p.filter === f.id ? "on" : ""}>
@@ -189,7 +242,13 @@ function parseJson<T>(s: string | null, fallback: T): T {
   }
 }
 
-export function BillPage(p: { updated: string | null; bill: BillRow; events: BillEventRow[] }) {
+export function BillPage(p: {
+  updated: string | null;
+  bill: BillRow;
+  events: BillEventRow[];
+  /** 関連する法律(bill_laws の対応。なければ法案名から推定した候補で guessed=true) */
+  laws?: { links: { id: string; title: string; relation: string | null }[]; guessed: boolean };
+}) {
   const { bill, events } = p;
   const progress = buildProgress(events.map((e) => ({ ...e, house: (e.house || null) as never })));
   const groups = parseJson<string[]>(bill.submitter_groups, []);
@@ -197,7 +256,7 @@ export function BillPage(p: { updated: string | null; bill: BillRow; events: Bil
   const shown = events.filter((e) => e.stage !== "preliminary_received");
   return (
     <Layout
-      tab="bills"
+      tab="diet"
       title={bill.title}
       updated={p.updated}
       description={`${bill.title}(${bill.kind} 第${bill.session}回国会 ${bill.number}号)の審議の進み具合: ${bill.status_text}`}
@@ -261,6 +320,31 @@ export function BillPage(p: { updated: string | null; bill: BillRow; events: Bil
 
       <VoteBlock house="衆議院" v={vote.shugiin} />
       <VoteBlock house="参議院" v={vote.sangiin} />
+
+      {p.laws && p.laws.links.length > 0 && (
+        <>
+          <h2>{p.laws.guessed ? "関連しそうな法律" : "関連する法律"}</h2>
+          <ul class="list">
+            {p.laws.links.map((l) => (
+              <li>
+                <a class="row" href={`/laws/${l.id}`}>
+                  <div class="t">{l.title}</div>
+                  <div class="s">
+                    {l.relation === "enacts"
+                      ? "この法案で制定"
+                      : l.relation === "repeals"
+                        ? "この法案で廃止"
+                        : l.relation === "amends"
+                          ? "この法案で改正"
+                          : "法案名からの推定"}
+                    <span>成立と改正の歴史を見る →</span>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h2>一次資料</h2>
       {bill.keika_url && (
@@ -347,7 +431,7 @@ export function TimelinePage(p: {
 
 export function AboutPage(p: { updated: string | null }) {
   return (
-    <Layout tab="about" title="このサイトについて" updated={p.updated}>
+    <Layout tab="none" title="このサイトについて" updated={p.updated}>
       <h1>このサイトについて</h1>
       <div class="card">
         <p style="margin-top:0">

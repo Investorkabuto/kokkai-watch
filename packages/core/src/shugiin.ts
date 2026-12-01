@@ -6,6 +6,20 @@ import { parseWarekiDate, stripTags } from "./text";
 
 export const SHUGIIN_BILL_MENU_URL = "https://www.shugiin.go.jp/internet/itdb_gian.nsf/html/gian/menu.htm";
 
+/** 衆議院の議案情報が国会回次ごとに公開されている最初の回次(第142回国会、1998年) */
+export const FIRST_LISTED_SESSION = 142;
+
+/** 国会回次ごとの議案一覧の URL(例: 第211回国会 → kaiji211.htm) */
+export function shugiinSessionBillListUrl(session: number): string {
+  return `https://www.shugiin.go.jp/internet/itdb_gian.nsf/html/gian/kaiji${session}.htm`;
+}
+
+/** 議案一覧ページのタイトル(「第222回国会 議案の一覧」)から国会回次を読む */
+export function parseListSession(html: string): number | null {
+  const m = html.match(/<title>\s*第\s*(\d+)\s*回国会/i);
+  return m ? Number(m[1]) : null;
+}
+
 /** 議案の種類 */
 export type BillKind = "衆法" | "参法" | "閣法" | "条約";
 
@@ -33,6 +47,7 @@ export function billId(session: number, kind: BillKind, number: number): string 
 /** 一覧ページ(UTF-8 にデコード済みの HTML)から議案を抽出する */
 export function parseBillList(html: string, baseUrl = SHUGIIN_BILL_MENU_URL): BillListEntry[] {
   const out: BillListEntry[] = [];
+  const seen = new Set<string>();
   const tableRe = /<table[^>]*>([\s\S]*?)<\/table>/gi;
   for (const t of html.matchAll(tableRe)) {
     const body = t[1]!;
@@ -44,15 +59,20 @@ export function parseBillList(html: string, baseUrl = SHUGIIN_BILL_MENU_URL): Bi
       if (cells.length < 4) continue;
       const session = Number(stripTags(cells[0]!));
       const number = Number(stripTags(cells[1]!));
-      if (!Number.isInteger(session) || !Number.isInteger(number) || session <= 0) continue;
+      // 番号のない行(修正案など)は対象外
+      if (!Number.isInteger(session) || !Number.isInteger(number) || session <= 0 || number <= 0) continue;
       const linkIn = (cell: string | undefined) => {
         const href = cell?.match(/href="([^"]+)"/i)?.[1];
         return href ? new URL(href, baseUrl).toString() : null;
       };
       const keikaCell = cells.find((c) => /title="経過"/.test(c));
       const honbunCell = cells.find((c) => /title="本文"/.test(c));
+      const id = billId(session, kind, number);
+      // 同じ議案の「参議院回付案」などが別の行として続くことがある。最初の行(議案本体)を採用する
+      if (seen.has(id)) continue;
+      seen.add(id);
       out.push({
-        id: billId(session, kind, number),
+        id,
         kind,
         session,
         number,
@@ -156,7 +176,7 @@ export function parseBillKeika(html: string): BillKeika {
 export type BillStatus = "pending" | "passed" | "rejected" | "withdrawn" | "lapsed" | "other";
 
 export function normalizeBillStatus(statusText: string): BillStatus {
-  if (/成立|承認|承諾/.test(statusText) && !/不承認|不承諾/.test(statusText)) return "passed";
+  if (/成立|承認|承諾|回付案（同意）|回付案\(同意\)/.test(statusText) && !/不承認|不承諾/.test(statusText)) return "passed";
   if (/審議中|閉会中審査|継続/.test(statusText)) return "pending";
   if (/否決|不承認|不承諾/.test(statusText)) return "rejected";
   if (/撤回/.test(statusText)) return "withdrawn";

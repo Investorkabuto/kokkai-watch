@@ -126,7 +126,7 @@ export function StoryCard({ s }: { s: StorySummary }) {
 
 function StoriesPage(p: { updated: string | null; stories: StorySummary[] }) {
   return (
-    <Layout tab="home" title="特集" updated={p.updated} description="話題の法律が、どのような議論を経て生まれたのかを一次資料でたどる特集。">
+    <Layout tab="stories" title="特集" updated={p.updated} description="話題の法律が、どのような議論を経て生まれたのかを一次資料でたどる特集。">
       <h1>特集</h1>
       <p class="lead">話題の法律が、どのような議論を経て生まれたのかを一次資料でたどります。</p>
       {p.stories.length === 0 && <p class="empty">公開中の特集はまだありません</p>}
@@ -171,7 +171,7 @@ function StoryPage(p: {
   };
 
   return (
-    <Layout tab="home" title={story.title} description={description} updated={p.updated} ogType="article" jsonLd={jsonLd}>
+    <Layout tab="stories" title={story.title} description={description} updated={p.updated} ogType="article" jsonLd={jsonLd}>
       <div style="margin-top:20px">
         <AiBadge />
       </div>
@@ -266,7 +266,7 @@ function StoryPage(p: {
 
 function WithdrawnPage(p: { updated: string | null; row: StoryRow }) {
   return (
-    <Layout tab="home" title={p.row.title} updated={p.updated}>
+    <Layout tab="stories" title={p.row.title} updated={p.updated}>
       <h1>{p.row.title}</h1>
       <div class="notice">この記事は誤りの報告を受けて確認中です。確認が終わるまで本文を非公開にしています。</div>
       <a class="btn" href="/stories">

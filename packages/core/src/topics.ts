@@ -66,7 +66,7 @@ export const NEWS_FEEDS: { source: string; url: string }[] = [
     source: "Googleニュース",
     url: "https://news.google.com/rss/search?q=%E5%9B%BD%E4%BC%9A+%E5%AF%A9%E8%AD%B0&hl=ja&gl=JP&ceid=JP:ja",
   },
-  { source: "NHK", url: "https://www3.nhk.or.jp/rss/news/cat4.xml" },
+  // NHK の政治ニュース RSS は 2026-08 から更新が止まり、Workers からの取得は 403 になるため使わない
 ];
 
 /** 話題の ID(キーワードから決まる) */

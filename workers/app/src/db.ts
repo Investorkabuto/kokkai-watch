@@ -7,6 +7,8 @@ export interface Env {
   ADMIN_TOKEN?: string;
   /** Muse(AI)向け Ingest API のトークン(`wrangler secret put INGEST_TOKEN`) */
   INGEST_TOKEN?: string;
+  /** 過去の国会の法案を取り込む Durable Object(src/backfill.ts) */
+  BACKFILL?: DurableObjectNamespace<import("./backfill").BackfillRunner>;
 }
 
 export interface BillRow {
@@ -59,13 +61,36 @@ export interface AnnouncementRow {
 
 export type BillFilter = "pending" | "passed" | "all";
 
+// last_event_date は収集時に bills に保存している(法案が1.6万件あっても相関サブクエリで審議経過を走査しないため)
 const BILL_COLUMNS = `b.id, b.kind, b.session, b.number, b.title, b.status_text, b.status, b.submitter, b.submitter_groups,
-  b.law_number, b.vote_json, b.keika_url, b.honbun_url, b.updated_at,
-  (SELECT max(date) FROM bill_events e WHERE e.bill_id = b.id) AS last_event_date`;
+  b.law_number, b.vote_json, b.keika_url, b.honbun_url, b.updated_at, b.last_event_date`;
 
-export async function listBills(db: D1Database, filter: BillFilter, kind?: string, limit = 200): Promise<BillRow[]> {
+/** 今国会の回次(今国会の議案一覧に載っている法案の list_session。インデックスで1行だけ読む) */
+export async function currentSession(db: D1Database): Promise<number | null> {
+  const r = await db.prepare("SELECT max(list_session) AS s FROM bills").first<{ s: number | null }>();
+  return r?.s ?? null;
+}
+
+/**
+ * 法案の一覧。
+ * session を省略すると「今国会の議案一覧に載っている法案」(前の国会からの継続審議を含む)、
+ * 指定するとその回次に提出された法案。どちらもインデックスで対象の数百行だけを読む。
+ */
+export async function listBills(
+  db: D1Database,
+  filter: BillFilter,
+  kind?: string,
+  limit = 200,
+  session?: number,
+): Promise<BillRow[]> {
   const where: string[] = [];
   const binds: unknown[] = [];
+  if (session !== undefined) {
+    where.push("b.session = ?");
+    binds.push(session);
+  } else {
+    where.push("b.list_session = (SELECT max(list_session) FROM bills)");
+  }
   if (filter === "pending") where.push("b.status = 'pending'");
   if (filter === "passed") where.push("b.status = 'passed'");
   if (kind) {
@@ -126,17 +151,46 @@ export async function timeline(
 ): Promise<{ items: TimelineItem[]; nextBefore: string | null }> {
   const kind = opts.kind ?? "all";
   const before = opts.before ?? "9999-12-31";
-  // 期間を区切るため、まず対象の日付一覧を求める
-  const parts: string[] = [];
-  if (kind === "all" || kind === "bill") parts.push("SELECT date FROM bill_events WHERE date < ?1 AND stage != 'preliminary_received'");
-  if (kind === "all" || kind === "meeting") parts.push("SELECT date FROM meetings WHERE date < ?1");
-  if (kind === "all" || kind === "announcement") {
-    parts.push(`SELECT date FROM announcements WHERE date < ?1 ${opts.ministry ? "AND ministry = ?2" : ""}`);
+  // 期間を区切るため、まず対象の日付一覧を求める。
+  // 表ごとに日付インデックスを新しい順にたどって LIMIT で止める(UNION した全行の並べ替えを避ける)
+  const limit = (opts.days ?? 7) + 1;
+  const pickDates = (sql: string, ...binds: unknown[]) =>
+    db
+      .prepare(sql)
+      .bind(...binds)
+      .all<{ date: string }>()
+      .then((r) => r.results.map((x) => x.date));
+  const dateQueries: Promise<string[]>[] = [];
+  if (kind === "all" || kind === "bill") {
+    dateQueries.push(
+      pickDates(
+        "SELECT DISTINCT date FROM bill_events WHERE date < ? AND stage != 'preliminary_received' ORDER BY date DESC LIMIT ?",
+        before,
+        limit,
+      ),
+    );
   }
-  const dateRows = await db
-    .prepare(`SELECT DISTINCT date FROM (${parts.join(" UNION ALL ")}) ORDER BY date DESC LIMIT ?3`)
-    .bind(before, opts.ministry ?? null, (opts.days ?? 7) + 1)
-    .all<{ date: string }>();
+  if (kind === "all" || kind === "meeting") {
+    dateQueries.push(pickDates("SELECT DISTINCT date FROM meetings WHERE date < ? ORDER BY date DESC LIMIT ?", before, limit));
+  }
+  if (kind === "all" || kind === "announcement") {
+    dateQueries.push(
+      opts.ministry
+        ? pickDates(
+            "SELECT DISTINCT date FROM announcements WHERE ministry = ? AND date < ? ORDER BY date DESC LIMIT ?",
+            opts.ministry,
+            before,
+            limit,
+          )
+        : pickDates("SELECT DISTINCT date FROM announcements WHERE date < ? ORDER BY date DESC LIMIT ?", before, limit),
+    );
+  }
+  const dateRows = {
+    results: [...new Set((await Promise.all(dateQueries)).flat())]
+      .sort((a, b) => b.localeCompare(a))
+      .slice(0, limit)
+      .map((date) => ({ date })),
+  };
   const dates = dateRows.results.map((r) => r.date);
   if (dates.length === 0) return { items: [], nextBefore: null };
   const hasMore = dates.length > (opts.days ?? 7);

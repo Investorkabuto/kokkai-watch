@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja" class="font-std">
+
+<head>
+    <!-- head（全ページ共通） -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="参議院のホームページです。">
+    <title>本会議投票結果：参議院</title>
+    <link rel="icon" type="image/png" href="/jpn/images/favicon.png">
+    <!-- 選ばれている文字サイズを、画面が描かれる前に適用する。
+         これが無いと、ページを開くたびに標準→拡大へ切り替わる一瞬のガタつきが出る（編集不可） -->
+    <script>try {var s = localStorage.getItem('sangiin-fontsize'); if (s === 'font-lg' || s === 'font-xl') {document.documentElement.className = s;} } catch (e) { }</script>
+    <!-- リセットCSS（編集不可） -->
+    <link rel="stylesheet" href="/jpn/css/normalize.min.css">
+    <!-- サイト全体CSS -->
+    <link rel="stylesheet" href="/jpn/css/style.css?v=20260803f">
+
+    <!-- サイト共通スクリプト -->
+    <script src="/jpn/js/main.js?v=20260804b" defer></script>
+
+</head>
+
+<body>
+
+    <!-- 本文へ移動するリンク。キーボードでTabを押したときだけ現れる（アクセシビリティ対応） -->
+    <a class="skip-link" href="#MainContents">本文へ</a>
+    <link rel="stylesheet" href="/jpn/css/legacy/import_h25.css">
+    <link rel="stylesheet" href="/jpn/css/legacy/table_h25.css">
+    <link rel="stylesheet" href="/jpn/css/legacy_style.css?v=20260804b">
+    <!-- ■個別CSSここから -->
+		<style>
+/*
+.pro   { background: #FFFF66; white-space: pre; text-align: center; font-size: 100%;}
+.con   { background: #99FF99; white-space: pre; color: #009900; text-align: center; font-size: 100%;}
+.ttl   { white-space: pre; font-size: 100%;}
+.party { background: #CCCCFF; white-space: pre; text-align: left;}
+.nam   { text-align: left; font-size: 100%;}
+table  { border-color: #000000;}
+td     { padding: 0.4em;}
+*/
+
+.kaiji_title{ font-size: 150%; color: #af1b65; margin-top: 50px; margin-bottom: 50px;}
+.touhyo_index{ text-align: left; border: 2px solid #000; /*border-collapse: collapse;*/ font-family: monospace, sans-serif; line-height: 130%;}
+.touhyo_index th, .touhyo_index td{ padding: 6px; border: 1px solid #000; }
+.touhyo_index th{ text-align: center;}
+.touhyo_date{ vertical-align: top; white-space: nowrap; font-weight: normal;}
+@media screen and (max-width: 768px){ 
+	.touhyo_index{ width: auto; }
+	.touhyo_date{ white-space: normal; width:30%; }
+}
+
+		</style>     
+    <!-- ■個別CSSここまで -->
+    <!-- ヘッダー（白） -->
+    <div class="sub-header-wrap">
+        <!-- ヘッダー（全ページ共通）。白・黒は呼び出す側の囲みタグで決まる -->
+        <header class="l-header" role="banner">
+            <nav class="l-gnav" aria-label="グローバルナビゲーション">
+                <div class="gnav-inner">
+                    <!-- 左側：「参議院」ロゴ -->
+                    <a class="gnav-logo" href="/">
+                        <img src="/jpn/images/logo_sangiin.png" alt="参議院">
+                    </a>
+                    <!-- 右側：文字サイズ・English・サイト内検索・メニュー -->
+                    <div class="gnav-util">
+                        <div class="fontsize-switch" role="group" aria-label="文字サイズ切替">
+                            <span class="fontsize-switch__label">文字サイズ</span>
+                            <button class="fontsize-switch__btn" data-size="font-std" aria-pressed="true">標準</button>
+                            <button class="fontsize-switch__btn" data-size="font-lg" aria-pressed="false">拡大</button>
+                            <button class="fontsize-switch__btn" data-size="font-xl" aria-pressed="false">最大</button>
+                        </div>
+                        <a href="/eng/index.htm" class="gnav-util__lang">
+                            <span class="material-symbols-outlined" aria-hidden="true">language</span>
+                            English
+                        </a>
+                        <a href="/cgi-bin/search/search.cgi?q=&search=検索" class="header-search-link">
+                            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                            <span class="header-search-link__label">サイト内検索</span>
+                        </a>
+                        <!-- メニューボタン。href の menu02_common.html は、ページ側で指定したメニュー名に置き換わる -->
+                        <a class="header-menu-btn" href="/jpn/menu02_common.html" aria-label="メニューを開く">
+                            <span class="bar"></span>
+                            <span class="bar"></span>
+                            <span class="bar"></span>
+                            <span class="header-menu-btn__glyph" aria-hidden="true">&#8801;</span>
+                            <span class="header-menu-btn__label">メニュー</span>
+                        </a>
+                    </div>
+                </div><!-- /.gnav-inner -->
+            </nav>
+        </header><!-- /.l-header -->
+    </div>
+
+    <div class="l-wrapper">
+        <main id="MainContents" class="sub-main legacy-page">
+
+            <!-- ■個別ページここから -->
+					<div id="LocalRight">
+						<!--　パンくずここから　-->
+						<div id="BreadCrimbs">
+							<ol>
+								<li><a href="/" title="トップ">トップ</a> &gt; </li>
+								<li>本会議投票結果</li>
+							</ol>
+						</div>
+						<!--// パンくずここまで -->
+						<!-- コンテンツここから -->
+						<div id="ContentsBox">
+							<h1 id="Title01" class="mt10">本会議投票結果</h1>
+							<h2 class="kaiji_title">第222回国会本会議投票結果</h2>
+							<p class="ta_l">案件名をクリックすると投票情報が表示されます。</p>
+								<table class="touhyo_index">
+									<tr>
+										<th>日付</th>
+										<th>案件名</th>
+									</tr>
+									<!--START-->
+<!--START[2026/11/27]-->
+<TR><TH scope="row" rowspan="1" class="touhyo_date">令和08年11月27日</TH><TD><A HREF="222-1127-v001.htm">日程第１　文部科学大臣関芳弘君問責決議案（石橋通宏君外８名発議）</A></TD></TR>
+<!--END[2026/11/27]-->
+<!--START[2026/11/25]-->
+<TR><TH scope="row" rowspan="1" class="touhyo_date">令和08年11月25日</TH><TD><A HREF="222-1125-v001.htm">日程第１　商法及び国際海上物品運送法の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<!--END[2026/11/25]-->
+<!--START[2026/11/13]-->
+<TR><TH scope="row" rowspan="4" class="touhyo_date">令和08年11月13日</TH><TD><A HREF="222-1113-v001.htm">日程第１　地方公務員災害補償法及び地方公務員等共済組合法の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1113-v002.htm">日程第２　公害健康被害の補償等に関する法律の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1113-v003.htm">日程第３　防衛省の職員の給与等に関する法律の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1113-v004.htm">日程第４　特定Ｂ型肝炎ウイルス感染者給付金等の支給に関する特別措置法の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<!--END[2026/11/13]-->
+<!--START[2026/11/11]-->
+<TR><TH scope="row" rowspan="7" class="touhyo_date">令和08年11月11日</TH><TD><A HREF="222-1111-v001.htm">日程第１　地方公共団体の議会の議員及び長の選挙期日等の臨時特例に関する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1111-v002.htm">日程第２　一般職の職員の給与に関する法律等の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1111-v003.htm">日程第４　国家公務員災害補償法及び国家公務員共済組合法の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1111-v004.htm">日程第３　特別職の職員の給与に関する法律及び二千二十七年国際園芸博覧会政府委員の設置に関する臨時措置法の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1111-v005.htm">日程第５　裁判官の報酬等に関する法律の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1111-v006.htm">日程第６　検察官の俸給等に関する法律の一部を改正する法律案（内閣提出、衆議院送付）</A></TD></TR>
+<TR><TD><A HREF="222-1111-v007.htm">国会議員の秘書の給与等に関する法律の一部を改正する法律案（衆議院提出）</A></TD></TR>
+<!--END[2026/11/11]-->
+<!--START[2026/11/04]-->
+<TR><TH scope="row" rowspan="3" class="touhyo_date">令和08年11月4日</TH><TD><A HREF="222-1104-v001.htm">日程第１　国家公務員等の任命に関する件「原子力委員会委員長（越塚誠一君）及び同委員（直井洋介君）」</A></TD></TR>
+<TR><TD><A HREF="222-1104-v002.htm">日程第１　国家公務員等の任命に関する件「公安審査委員会委員（島田耕一君）」</A></TD></TR>
+<TR><TD><A HREF="222-1104-v003.htm">日程第１　国家公務員等の任命に関する件「公安審査委員会委員（十時希代子君）」</A></TD></TR>
+<!--END[2026/11/04]-->
+									<!--END-->
+								</table>
+						</div>
+						<!--// コンテンツここまで -->
+					</div>
+					<!--//右ボックスここまで　-->
+
+            <div class="clearing"></div>
+            <!-- ■個別ページここまで -->
+
+        </main>
+    </div>
+
+    <script><!-- footer直前（全ページ共通）テキスト文字の置き換え 左メニュー → メニュー -->
+
+        window.addEventListener('DOMContentLoaded', () => {
+        // 置き換えたい対象（oldText:元の文字, newText:変えたい文字）
+        const targets = [
+            { oldText: "左メニュー", newText: "メニュー" },
+        ];
+
+        // ページ内のすべてのテキストノードを検索して書き換える
+       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+       let node;
+        while(node = walker.nextNode()) {
+            targets.forEach(t => {
+                if(node.nodeValue.includes(t.oldText)) {
+                    node.nodeValue = node.nodeValue.replace(new RegExp(t.oldText, 'g'), t.newText);
+                }
+            });
+        }
+    });
+    </script>
+    <!-- フッター（全ページ共通） -->
+    <footer class="l-footer" role="contentinfo">
+        <div class="footer-inner">
+            <!-- 住所・アクセス・ご意見ご質問 -->
+            <div class="footer-address-row">
+                <address class="footer-address">
+                    〒100-0014 東京都千代田区永田町1-7-1<br>
+                    電話：03-3581-3111（大代表）
+                </address>
+                <a class="footer-access-link" href="/jpn/footer//access.html">アクセス</a>
+            </div>
+            <!-- フッターリンク -->
+            <ul class="footer-links" role="list">
+                <li><a class="footer-links__link" href="/jpn/footer/riyou.html">利用案内</a></li>
+                <li><a class="footer-links__link" href="/jpn/footer/chosaku.html">著作権</a></li>
+                <li><a class="footer-links__link" href="/jpn/footer/menseki.html">免責事項</a></li>
+                <li><a class="footer-links__link" href="/jpn/footer/privacy.html">プライバシーポリシー</a></li>
+                <li><a class="footer-links__link" href="/jpn/footer/sitemap.html">サイトマップ</a></li>
+            </ul>
+            <!-- コピーライト -->
+            <p class="footer-copyright">
+                &copy; 参議院
+            </p>
+        </div><!-- /.footer-inner -->
+    </footer>
+</body>
+
+</html>

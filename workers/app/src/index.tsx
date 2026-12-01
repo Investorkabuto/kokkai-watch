@@ -4,6 +4,7 @@
  */
 import { Hono } from "hono";
 import {
+  currentSession,
   getBill,
   lastUpdated,
   listBills,
@@ -17,8 +18,14 @@ import {
 import { handleManualRun, handleScheduled } from "./collector";
 import { listPublishedStories } from "./storiesDb";
 import { ingestApp } from "./ingest";
+import { registerCouncilRoutes } from "./councils";
+import { loadDietSummary, registerDietRoutes } from "./diet";
+import { registerLawRoutes } from "./laws";
+import { lawsForBill } from "./lawsDb";
 import { registerStoryRoutes } from "./stories";
 import { AboutPage, BillPage, BillsPage, HomePage, NotFoundPage, TimelinePage } from "./pages";
+
+export { BackfillRunner } from "./backfill";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -42,28 +49,42 @@ app.use("*", async (c, next) => {
 
 app.get("/", async (c) => {
   const db = c.env.DB;
-  const [updated, pending, passed, meetings, announcements, stories] = await Promise.all([
+  const [updated, pending, passed, meetings, announcements, stories, diet] = await Promise.all([
     lastUpdated(db),
     listBills(db, "pending", undefined, 8),
     listBills(db, "passed", undefined, 5),
     recentMeetings(db, 6),
     recentAnnouncements(db, 8),
     listPublishedStories(db, 3),
+    loadDietSummary(db),
   ]);
-  return c.html(<HomePage {...{ updated, pending, passed, meetings, announcements, stories }} />);
+  return c.html(<HomePage {...{ updated, pending, passed, meetings, announcements, stories, diet }} />);
 });
 
+/** ?session=211 のような国会回次の指定(省略時は今国会) */
+const sessionParam = (s: string | undefined): number | undefined => {
+  const n = Number(s);
+  return Number.isInteger(n) && n > 0 && n < 1000 ? n : undefined;
+};
+
 app.get("/bills", async (c) => {
-  const filter = billFilter(c.req.query("status"));
+  const session = sessionParam(c.req.query("session"));
+  // 過去の国会は既定で「すべて」(審議中の法案はほとんどないため)
+  const filter = c.req.query("status") ? billFilter(c.req.query("status")) : session ? "all" : "pending";
   const kind = c.req.query("kind") || undefined;
-  const [updated, bills] = await Promise.all([lastUpdated(c.env.DB), listBills(c.env.DB, filter, kind)]);
-  return c.html(<BillsPage {...{ updated, filter, kind, bills }} />);
+  const [updated, bills, current] = await Promise.all([
+    lastUpdated(c.env.DB),
+    listBills(c.env.DB, filter, kind, 300, session),
+    currentSession(c.env.DB),
+  ]);
+  return c.html(<BillsPage {...{ updated, filter, kind, bills, session, current }} />);
 });
 
 app.get("/bills/:id", async (c) => {
   const [updated, data] = await Promise.all([lastUpdated(c.env.DB), getBill(c.env.DB, c.req.param("id"))]);
   if (!data) return c.html(<NotFoundPage />, 404);
-  return c.html(<BillPage updated={updated} bill={data.bill} events={data.events} />);
+  const laws = await lawsForBill(c.env.DB, data.bill.id, data.bill.title);
+  return c.html(<BillPage updated={updated} bill={data.bill} events={data.events} laws={laws} />);
 });
 
 app.get("/timeline", async (c) => {
@@ -77,12 +98,23 @@ app.get("/timeline", async (c) => {
 });
 
 registerStoryRoutes(app);
+registerDietRoutes(app);
+registerLawRoutes(app);
+registerCouncilRoutes(app);
 
 app.get("/about", async (c) => c.html(<AboutPage updated={await lastUpdated(c.env.DB)} />));
 
 // ---- 公開 API(JSON) ----
 app.get("/api/bills", async (c) => {
-  const bills = await listBills(c.env.DB, billFilter(c.req.query("status")), c.req.query("kind") || undefined);
+  const session = sessionParam(c.req.query("session"));
+  const status = c.req.query("status");
+  const bills = await listBills(
+    c.env.DB,
+    status ? billFilter(status) : session ? "all" : "pending",
+    c.req.query("kind") || undefined,
+    300,
+    session,
+  );
   return c.json({ bills });
 });
 

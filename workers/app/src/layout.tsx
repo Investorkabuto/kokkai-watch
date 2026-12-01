@@ -99,26 +99,29 @@ footer a{color:var(--muted)}
 .notice{background:var(--warn-soft);color:var(--warn);border-radius:var(--radius);padding:14px 16px;font-size:14px}
 nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom)}
-nav.tabbar .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--tab-h)}
+nav.tabbar .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:var(--tab-h)}
 nav.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;font-size:11px;color:var(--muted)}
 nav.tabbar a.on{color:var(--accent);font-weight:700}
 nav.tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 `;
 
-type Tab = "home" | "bills" | "timeline" | "about";
+type Tab = "home" | "diet" | "laws" | "stories" | "timeline" | "none";
+type ShownTab = Exclude<Tab, "none">;
 
-const ICONS: Record<Tab, string> = {
+const ICONS: Record<ShownTab, string> = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  bills: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  diet: '<path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2 10l10-6 10 6z"/>',
+  laws: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13v2M9 7h6M9 11h6"/>',
+  stories: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/>',
   timeline: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
 };
 
-const TABS: { id: Tab; href: string; label: string }[] = [
+const TABS: { id: ShownTab; href: string; label: string }[] = [
   { id: "home", href: "/", label: "ホーム" },
-  { id: "bills", href: "/bills", label: "法案" },
+  { id: "diet", href: "/diet", label: "国会" },
+  { id: "laws", href: "/laws", label: "法律" },
+  { id: "stories", href: "/stories", label: "特集" },
   { id: "timeline", href: "/timeline", label: "タイムライン" },
-  { id: "about", href: "/about", label: "このサイト" },
 ];
 
 export function Layout(props: {
