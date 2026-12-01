@@ -10,9 +10,13 @@
 packages/core/       一次資料のパーサ(衆議院の議案・審議経過、会議録API、省庁RSS)と共通ロジック
 workers/app/         Worker 本体
   src/index.tsx        画面(Hono JSX による SSR)と公開 API
+  src/diet.tsx         国会ダッシュボード(/diet: 会期・審議予定・採決結果)
+  src/laws.tsx         法律ページ(/laws: e-Gov 法令と改正の年表)
+  src/councils.tsx     審議会・会議体の動き(/councils)
   src/stories.tsx      特集ページと誤りの報告
   src/ingest.ts        Muse(AI)向けの投稿 API(/ingest/v1)
-  src/collector/       Cron Triggers による定期収集(議案・会議録・省庁RSS・話題検知・一次資料の収集)
+  src/backfill.ts      過去の国会(第142回〜)の法案を少しずつ取り込む Durable Object
+  src/collector/       Cron Triggers による定期収集(議案・会議録・省庁RSS・会期と採決・法令・審議会・話題検知・一次資料)
 migrations/          D1 のマイグレーション(SQL)
 ```
 
@@ -116,6 +120,21 @@ Cloudflare のダッシュボードで Workers & Pages → `kokkai-watch` → Se
 ```bash
 curl -X POST -H "Authorization: Bearer <トークン>" https://kokkai-watch.<サブドメイン>.workers.dev/admin/run/bills
 ```
+
+### 過去の法案の取り込み(バックフィル)
+
+第142回国会(1998年)以降の法案と審議経過(約1.6万件)は、Durable Object(`BackfillRunner`)が
+数十秒ごとに少しずつ取り込みます。3時間ごとの cron が止まっていないかを確認し、止まっていれば再開します。
+D1 の無料枠を超えないよう、1日の書き込みは既定で 4万行までです(全件で約10日)。
+Workers Paid プランの場合は、環境変数で速められます。
+
+| 変数 | 既定 | 内容 |
+|---|---|---|
+| `BACKFILL_DAILY_ROWS` | 40000 | 1日(UTC)の書き込み行数の上限 |
+| `BACKFILL_ALARM_MS` | — | 次の取り込みまでの間隔(ミリ秒) |
+| `BACKFILL_SESSIONS` | — | 取り込む回次を限定する(例: `211,200`) |
+
+e-Gov 法令の改正履歴も、直近に改正された法律から順に取り込みます(全件で約15日。表示された法律はその場で取得)。
 
 ### D1 の無料枠について
 
